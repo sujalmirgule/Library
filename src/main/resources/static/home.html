@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Library Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+
+        :root {
+          --red:        #ff1a1a;
+          --red-mid:    #cc0000;
+          --red-glow:   rgba(255,26,26,0.5);
+          --red-soft:   rgba(255,26,26,0.15);
+          --red-border: rgba(255,26,26,0.3);
+          --glass:      rgba(255,255,255,0.04);
+          --glass-border: rgba(255,255,255,0.08);
+          --bg1: #0d0000;
+          --bg2: #1a0000;
+          --text: #f0dada;
+          --muted: rgba(240,218,218,0.45);
+          --display: 'Cinzel', serif;
+          --body: 'DM Sans', sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+          font-family: var(--body);
+          background: var(--bg1);
+          color: var(--text);
+          min-height: 100vh;
+          overflow-x: hidden;
+        }
+
+        .bg-layer {
+          position: fixed;
+          inset: 0;
+          z-index: 0;
+          pointer-events: none;
+        }
+
+        .bg-layer::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background:
+            radial-gradient(ellipse 80% 60% at 20% 10%, rgba(180,0,0,0.18) 0%, transparent 60%),
+            radial-gradient(ellipse 60% 50% at 80% 90%, rgba(120,0,0,0.14) 0%, transparent 55%),
+            radial-gradient(ellipse 100% 80% at 50% 50%, #150000 0%, #080000 100%);
+        }
+
+        .bg-layer::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background:
+            radial-gradient(circle 300px at 10% 30%, rgba(255,20,20,0.07) 0%, transparent 70%),
+            radial-gradient(circle 200px at 90% 70%, rgba(255,20,20,0.05) 0%, transparent 70%);
+          animation: orbFloat 12s ease-in-out infinite alternate;
+        }
+
+        @keyframes orbFloat {
+          from { transform: translateY(0px) scale(1); }
+          to   { transform: translateY(-30px) scale(1.05); }
+        }
+
+        .noise {
+          position: fixed;
+          inset: 0;
+          z-index: 0;
+          pointer-events: none;
+          opacity: 0.025;
+          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          background-size: 180px 180px;
+        }
+
+        .page {
+          position: relative;
+          z-index: 1;
+          padding: 0 24px 80px;
+          max-width: 1100px;
+          margin: 0 auto;
+        }
+
+        .header {
+          text-align: center;
+          padding: 52px 0 36px;
+        }
+
+        .header-eyebrow {
+          font-family: var(--body);
+          font-size: 10px;
+          font-weight: 500;
+          letter-spacing: 8px;
+          color: var(--red);
+          text-transform: uppercase;
+          margin-bottom: 14px;
+          opacity: 0.85;
+        }
+
+        .header h1 {
+          font-family: var(--display);
+          font-size: clamp(28px, 6vw, 52px);
+          font-weight: 900;
+          letter-spacing: 3px;
+          background: linear-gradient(135deg, #fff 30%, #ff6666 70%, #cc0000 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          animation: shimmer 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes shimmer {
+          from { filter: drop-shadow(0 0 10px rgba(255,40,40,0.4)); }
+          to   { filter: drop-shadow(0 0 25px rgba(255,40,40,0.7)); }
+        }
+
+        .header-divider {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin: 20px auto 0;
+          width: 320px;
+        }
+
+        .header-divider span {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, var(--red-border));
+        }
+        .header-divider span:last-child {
+          background: linear-gradient(90deg, var(--red-border), transparent);
+        }
+
+        .header-divider i {
+          width: 6px; height: 6px;
+          background: var(--red);
+          transform: rotate(45deg);
+          box-shadow: 0 0 12px var(--red-glow);
+          animation: pulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+          0%,100% { box-shadow: 0 0 8px var(--red-glow); }
+          50%      { box-shadow: 0 0 20px var(--red-glow), 0 0 40px rgba(255,26,26,0.2); }
+        }
+
+        .glass {
+          background: var(--glass);
+          backdrop-filter: blur(20px) saturate(160%);
+          -webkit-backdrop-filter: blur(20px) saturate(160%);
+          border: 1px solid var(--glass-border);
+          border-radius: 16px;
+          box-shadow:
+            0 8px 32px rgba(0,0,0,0.5),
+            inset 0 1px 0 rgba(255,255,255,0.06),
+            0 0 0 1px rgba(255,26,26,0.06);
+        }
+
+        .form-panel {
+          padding: 32px;
+          margin-bottom: 32px;
+          animation: riseIn 0.7s cubic-bezier(0.16,1,0.3,1) both;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .form-panel::before {
+          content: '';
+          position: absolute;
+          top: 0; left: 10%; right: 10%;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, var(--red), transparent);
+          opacity: 0.6;
+        }
+
+        @keyframes riseIn {
+          from { opacity: 0; transform: translateY(24px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-label {
+          font-family: var(--body);
+          font-size: 10px;
+          font-weight: 500;
+          letter-spacing: 5px;
+          text-transform: uppercase;
+          color: var(--red);
+          margin-bottom: 22px;
+          opacity: 0.8;
+        }
+
+        .form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+        }
+
+        .form-grid input,
+        .form-grid select {
+          width: 100%;
+          padding: 12px 16px;
+          background: rgba(0,0,0,0.35);
+          border: 1px solid rgba(255,255,255,0.07);
+          border-radius: 10px;
+          color: var(--text);
+          font-family: var(--body);
+          font-size: 13.5px;
+          font-weight: 400;
+          outline: none;
+          transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+          -webkit-appearance: none;
+        }
+
+        .form-grid input::placeholder { color: var(--muted); }
+
+        .form-grid input:focus,
+        .form-grid select:focus {
+          border-color: var(--red-border);
+          box-shadow: 0 0 0 3px rgba(255,26,26,0.1), 0 0 16px rgba(255,26,26,0.12);
+          background: rgba(255,26,26,0.05);
+        }
+
+        .form-grid input:disabled,
+        .form-grid select:disabled {
+          opacity: 0.25;
+          cursor: not-allowed;
+        }
+
+        .form-grid select option { background: #1a0000; }
+        .span-2 { grid-column: span 2; }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+          filter: invert(0.6) sepia(1) saturate(8) hue-rotate(300deg);
+          cursor: pointer;
+          opacity: 0.7;
+        }
+
+        .btn-submit {
+          margin-top: 18px;
+          width: 100%;
+          padding: 14px;
+          background: linear-gradient(135deg, #cc0000 0%, #ff1a1a 50%, #cc0000 100%);
+          background-size: 200% 200%;
+          border: none;
+          border-radius: 10px;
+          color: #fff;
+          font-family: var(--display);
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          cursor: pointer;
+          position: relative;
+          overflow: hidden;
+          transition: box-shadow 0.3s, transform 0.15s;
+          box-shadow: 0 4px 24px rgba(255,26,26,0.3);
+          animation: bgShift 3s ease infinite;
+        }
+
+        @keyframes bgShift {
+          0%   { background-position: 0% 50%; }
+          50%  { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+
+        .btn-submit::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+          opacity: 0;
+          transition: opacity 0.25s;
+        }
+
+        .btn-submit:hover {
+          box-shadow: 0 6px 36px rgba(255,26,26,0.55), 0 0 0 1px rgba(255,80,80,0.3);
+          transform: translateY(-1px);
+        }
+        .btn-submit:hover::after { opacity: 1; }
+        .btn-submit:active { transform: translateY(0); }
+
+        .table-section {
+          animation: riseIn 0.7s 0.15s cubic-bezier(0.16,1,0.3,1) both;
+        }
+
+        .table-top {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 14px;
+          padding: 0 4px;
+        }
+
+        .table-section-label {
+          font-family: var(--body);
+          font-size: 10px;
+          font-weight: 500;
+          letter-spacing: 5px;
+          text-transform: uppercase;
+          color: var(--red);
+          opacity: 0.8;
+          white-space: nowrap;
+        }
+
+        .table-rule {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, var(--red-border), transparent);
+        }
+
+        .table-wrap {
+          overflow-x: auto;
+          border-radius: 16px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: separate;
+          border-spacing: 0;
+          font-size: 13px;
+        }
+
+        thead {
+          background: rgba(180,0,0,0.15);
+          backdrop-filter: blur(12px);
+        }
+
+        th {
+          font-family: var(--body);
+          font-size: 9.5px;
+          font-weight: 500;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          color: var(--red);
+          padding: 14px 16px;
+          text-align: center;
+          white-space: nowrap;
+          border-bottom: 1px solid rgba(255,26,26,0.25);
+        }
+
+        th:first-child { border-radius: 16px 0 0 0; }
+        th:last-child  { border-radius: 0 16px 0 0; }
+
+        tbody tr {
+          background: var(--glass);
+          backdrop-filter: blur(16px);
+          transition: background 0.2s, transform 0.2s;
+        }
+
+        tbody tr:hover {
+          background: rgba(255,26,26,0.07);
+          transform: scale(1.002);
+          box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        td {
+          padding: 12px 16px;
+          text-align: center;
+          color: var(--text);
+          white-space: nowrap;
+          border-bottom: 1px solid rgba(255,255,255,0.04);
+          font-weight: 300;
+          font-size: 13px;
+        }
+
+        tbody tr:last-child td { border-bottom: none; }
+
+        .btn-edit, .btn-del {
+          padding: 5px 14px;
+          margin: 2px;
+          font-family: var(--body);
+          font-size: 11px;
+          font-weight: 500;
+          letter-spacing: 0.5px;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: box-shadow 0.2s, transform 0.15s, background 0.2s;
+        }
+
+        .btn-edit {
+          background: rgba(255,26,26,0.1);
+          border: 1px solid rgba(255,26,26,0.3);
+          color: #ff6666;
+        }
+        .btn-edit:hover {
+          background: rgba(255,26,26,0.2);
+          border-color: var(--red);
+          box-shadow: 0 0 14px rgba(255,26,26,0.25);
+          transform: scale(1.06);
+          color: #fff;
+        }
+
+        .btn-del {
+          background: rgba(0,0,0,0.3);
+          border: 1px solid rgba(255,255,255,0.1);
+          color: var(--muted);
+        }
+        .btn-del:hover {
+          background: rgba(255,26,26,0.25);
+          border-color: rgba(255,26,26,0.5);
+          box-shadow: 0 0 14px rgba(255,26,26,0.2);
+          transform: scale(1.06);
+          color: #fff;
+        }
+
+        .empty-row td {
+          padding: 52px;
+          color: rgba(255,100,100,0.25);
+          font-size: 11px;
+          letter-spacing: 5px;
+          text-transform: uppercase;
+        }
+
+        .footer-bar {
+          position: fixed;
+          bottom: 0; left: 0; right: 0;
+          height: 36px;
+          background: rgba(10,0,0,0.92);
+          backdrop-filter: blur(20px);
+          border-top: 1px solid rgba(255,26,26,0.15);
+          display: flex;
+          align-items: center;
+          padding: 0 28px;
+          gap: 28px;
+          z-index: 100;
+          font-size: 10px;
+          letter-spacing: 2px;
+          color: rgba(255,100,100,0.4);
+          font-weight: 400;
+        }
+
+        .footer-dot {
+          width: 5px; height: 5px;
+          border-radius: 50%;
+          background: var(--red);
+          box-shadow: 0 0 8px var(--red-glow);
+          animation: pulse 2.5s ease-in-out infinite;
+        }
+
+        .footer-bar span { text-transform: uppercase; }
+
+    </style>
+</head>
+
+<body>
+
+<div class="bg-layer"></div>
+<div class="noise"></div>
+
+<div class="page">
+
+    <div class="header">
+        <div class="header-eyebrow">Academic Resource System</div>
+        <h1>📚 Library Manager</h1>
+        <div class="header-divider">
+            <span></span><i></i><span></span>
+        </div>
+    </div>
+
+    <div class="glass form-panel">
+        <div class="section-label">New Record Entry</div>
+        <div class="form-grid">
+            <input id="name"   placeholder="Student Name" />
+            <input id="sid"    placeholder="Student ID" />
+            <select id="branch">
+                <option value="">— Select Branch —</option>
+                <option>Computer</option>
+                <option>IT</option>
+                <option>Mechanical</option>
+                <option>Electrical</option>
+            </select>
+            <input id="phone"  placeholder="Phone Number" />
+            <input id="book"   placeholder="Book Name" class="span-2" />
+            <input id="issue"  type="date" />
+            <input id="return" type="date" />
+        </div>
+        <button class="btn-submit" onclick="addRecord()">
+            Add
+        </button>
+    </div>
+
+    <div class="table-section">
+        <div class="table-top">
+            <div class="table-section-label">Records Database</div>
+            <div class="table-rule"></div>
+            <span id="recCount" style="font-size:10px;letter-spacing:2px;color:rgba(255,100,100,0.4);white-space:nowrap;">0 Records</span>
+        </div>
+        <div class="glass table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th><th>Name</th><th>Student ID</th><th>Phone</th>
+                    <th>Branch</th><th>Book</th><th>Issue</th><th>Return</th><th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div class="footer-bar">
+    <div class="footer-dot"></div>
+    <span>System Online</span>
+    <span>Port 8087</span>
+    <span id="footerCount">0 Records</span>
+</div>
+
+<script>
+
+    let editId = null;
+
+    function addRecord(){
+      let data = {
+        studentName: document.getElementById("name").value,
+        studentId:   document.getElementById("sid").value,
+        phone:       document.getElementById("phone").value,
+        branch:      document.getElementById("branch").value,
+        bookName:    document.getElementById("book").value,
+        issueDate:   document.getElementById("issue").value,
+        returnDate:  document.getElementById("return").value
+      };
+
+      if(editId == null){
+        fetch("http://localhost:8087/add-book",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(data)
+        }).then(()=>loadData());
+      } else {
+        fetch(`http://localhost:8087/update/${editId}`,{
+          method:"PUT",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(data)
+        }).then(()=>{ editId=null; loadData(); });
+      }
+
+      document.getElementById("name").disabled   = false;
+      document.getElementById("sid").disabled    = false;
+      document.getElementById("phone").disabled  = false;
+      document.getElementById("branch").disabled = false;
+      clearForm();
+    }
+
+    function loadData(){
+      fetch("http://localhost:8087/books")
+        .then(res=>res.json())
+        .then(data=>{
+          const count = data.length;
+          document.getElementById("recCount").textContent    = `${count} Record${count!==1?'s':''}`;
+          document.getElementById("footerCount").textContent = `${count} Record${count!==1?'s':''}`;
+
+          if(count === 0){
+            document.getElementById("tableBody").innerHTML =
+              `<tr class="empty-row"><td colspan="9">No Records Found</td></tr>`;
+            return;
+          }
+
+          let rows = "";
+          data.forEach(b=>{
+            rows += `
+            <tr>
+              <td>${b.id}</td>
+              <td>${b.studentName}</td>
+              <td>${b.studentId}</td>
+              <td>${b.phone}</td>
+              <td>${b.branch}</td>
+              <td>${b.bookName}</td>
+              <td>${b.issueDate}</td>
+              <td>${b.returnDate}</td>
+              <td>
+                <button class="btn-edit" onclick="editBook(${b.id},\`${b.bookName}\`,\`${b.issueDate}\`,\`${b.returnDate}\`)">Edit</button>
+                <button class="btn-del"  onclick="deleteBook(${b.id})">Delete</button>
+              </td>
+            </tr>`;
+          });
+          document.getElementById("tableBody").innerHTML = rows;
+        });
+    }
+
+    function editBook(id,book,issue,ret){
+      editId = id;
+      document.getElementById("book").value   = book;
+      document.getElementById("issue").value  = issue;
+      document.getElementById("return").value = ret;
+      document.getElementById("name").disabled   = true;
+      document.getElementById("sid").disabled    = true;
+      document.getElementById("phone").disabled  = true;
+      document.getElementById("branch").disabled = true;
+    }
+
+    function deleteBook(id){
+      fetch(`http://localhost:8087/delete/${id}`,{ method:"DELETE" })
+        .then(()=>loadData());
+    }
+
+    function clearForm(){
+      document.getElementById("name").value           = "";
+      document.getElementById("sid").value            = "";
+      document.getElementById("phone").value          = "";
+      document.getElementById("branch").selectedIndex = 0;
+      document.getElementById("book").value           = "";
+      document.getElementById("issue").value          = "";
+      document.getElementById("return").value         = "";
+    }
+
+    window.onload = loadData;
+
+</script>
+</body>
+</html>
